@@ -28,14 +28,16 @@ Oodle 是獨立的專有元件，不適用本專案的 AGPL 授權；其再散�
 舊版沒有程式更新器，第一次升級到 0.1.4 必須手動操作：
 
 1. 關閉上色器。
-2. 下載完整安裝包
-   [`PoE-Modifier-Colorizer-0.1.4-win-x64-complete.zip`](https://github.com/vvv017/PoE-Modifier-Colorizer/releases/download/v0.1.4/PoE-Modifier-Colorizer-0.1.4-win-x64-complete.zip)。
+2. 已使用上一版 Release 完整包、原資料夾已有 `oo2core.dll` 的使用者，下載
+   [`PoE-Modifier-Colorizer-0.1.4-win-x64-update.zip`](https://github.com/vvv017/PoE-Modifier-Colorizer/releases/download/v0.1.4/PoE-Modifier-Colorizer-0.1.4-win-x64-update.zip)。
+   首次安裝或缺少 `oo2core.dll` 時，請使用上方的 `complete.zip` 完整包。
 3. 將 ZIP **整包解壓並覆蓋到原程式資料夾**，包含所有 DLL 與語系資料夾。
-   **保留原有的整個 `data` 資料夾，不要刪除原程式資料夾後重建。**
+   **保留原有的整個 `data` 資料夾及 `oo2core.dll`，不要刪除原程式資料夾後重建。**
    `data` 保存配色、詞綴清單及撤銷已套用顏色所需的紀錄。
 4. 開啟原位置的 `GgpkColorizer.exe`，確認視窗底部顯示 `v0.1.4`。
 
-這次升級請選 **`complete.zip` 完整包**，不要選 `update.zip`，也不要只替換 EXE。
+更新包包含整套新版程式與 .NET 執行環境，沿用舊安裝的 `oo2core.dll` 和 `data`。
+請套用整個 ZIP，不要只替換 EXE；使用完整包覆蓋升級也可以，同樣必須保留 `data`。
 升到 0.1.4 後，未來較新的正式版本才可透過程式內的更新器安裝。
 
 ### 程式更新（0.1.4 起）
@@ -61,7 +63,8 @@ SHA-256、檔案大小及套件內的逐檔清單。缺少更新包、雜湊不�
 原目錄仍存在時不會自動回復，以免覆蓋換版後的新資料。
 這一版保留更新檔及備份供復原；確認更新與復原程序都已結束後才可手動清理。
 
-`win-x64-update.zip` 供更新器使用，不包含首次安裝所需的 codec。
+`win-x64-update.zip` 可由程式更新器安裝，也可按上述步驟手動覆蓋既有安裝；
+它不包含首次安裝所需的 codec。
 隔離環境的換版與復原已驗證；從真實較新 Release 完成整個更新流程仍須另外驗證。
 
 ## 使用
