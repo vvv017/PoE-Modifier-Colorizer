@@ -4,7 +4,7 @@ using GgpkColorizer.Archive;
 
 namespace GgpkColorizer;
 
-public sealed class MainForm : Form
+public sealed partial class MainForm : Form
 {
     private static readonly Color PreviewBackground = Color.FromArgb(32, 32, 32);
     private static readonly Color PreviewSelectionBackground = Color.FromArgb(64, 64, 64);
@@ -43,7 +43,7 @@ public sealed class MainForm : Form
     private readonly Button _applyRules = new() { AutoSize = true };
     private readonly GroupBox _catalogNoticesGroup = new() { Dock = DockStyle.Fill, Height = 84, Visible = false };
     private readonly TextBox _catalogNotices = CreateNoticeBox();
-    private readonly DataGridView _modifierGrid = CreateGrid();
+    private readonly AccessibleGrid _modifierGrid = CreateGrid();
     private readonly GroupBox _previewGroup = new() { Dock = DockStyle.Fill };
     private readonly TextBox _preview = new()
     {
@@ -56,15 +56,16 @@ public sealed class MainForm : Form
     };
     private readonly GroupBox _comparisonNoticesGroup = new() { Dock = DockStyle.Fill, Height = 84, Visible = false };
     private readonly TextBox _comparisonNotices = CreateNoticeBox();
-    private readonly DataGridView _comparisonGrid = CreateGrid();
+    private readonly AccessibleGrid _comparisonGrid = CreateGrid();
     private readonly Button _undoSelected = new() { AutoSize = true };
     private readonly Button _undoBatch = new() { AutoSize = true };
-    private readonly DataGridView _historyGrid = CreateGrid();
+    private readonly AccessibleGrid _historyGrid = CreateGrid();
     private readonly StatusStrip _statusStrip = new();
     private readonly ToolStripStatusLabel _status = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
     private readonly List<Control> _mutationControls = [];
     private CancellationTokenSource? _operationCancellation;
     private CancellationTokenSource? _comparisonCancellation;
+    private string? _catalogRefreshError;
     private UiText _text;
     private bool _busy;
     private bool _writing;
@@ -88,7 +89,7 @@ public sealed class MainForm : Form
         ApplyLanguage();
     }
 
-    private static DataGridView CreateGrid() => new()
+    private static AccessibleGrid CreateGrid() => new()
     {
         Dock = DockStyle.Fill,
         AllowUserToAddRows = false,
@@ -140,7 +141,7 @@ public sealed class MainForm : Form
         BuildComparisonTab();
         BuildHistoryTab();
         _tabs.TabPages.AddRange([_modifiersTab, _comparisonTab, _historyTab]);
-        _statusStrip.Items.Add(_status);
+        _statusStrip.Items.AddRange([_status, _applicationUpdateStatus]);
         Controls.Add(_tabs);
         Controls.Add(header);
         Controls.Add(_statusStrip);
@@ -275,6 +276,7 @@ public sealed class MainForm : Form
         _applyRules.Click += async (_, _) => await ApplyAsync(ConfiguredModifierKeys());
         _undoSelected.Click += async (_, _) => await UndoAsync(SelectedChangeIds());
         _undoBatch.Click += async (_, _) => await UndoAsync(LatestBatchChangeIds());
+        WireApplicationUpdateEvents();
         FormClosing += HandleFormClosing;
     }
 
@@ -300,6 +302,9 @@ public sealed class MainForm : Form
 
     private void ApplyLanguage()
     {
+        _modifierGrid.Language = _text;
+        _comparisonGrid.Language = _text;
+        _historyGrid.Language = _text;
         Text = _text["title"];
         FindControl("archiveLabel").Text = _text["archive"];
         FindControl("languageLabel").Text = _text["language"];
@@ -352,7 +357,13 @@ public sealed class MainForm : Form
         PopulateHistory();
         _compare.Enabled = _controller.Catalog is not null && !_busy;
         if (!_busy)
-            SetStatus(_controller.Catalog is null ? _text["empty"] : _text["ready"]);
+        {
+            string status = _controller.Catalog is null ? _text["empty"] : _text["ready"];
+            if (_catalogRefreshError is not null && _controller.Catalog is not null)
+                status = CachedCatalogFailure(_catalogRefreshError);
+            SetStatus(status);
+        }
+        RefreshApplicationUpdateStatus();
     }
 
     private void ApplyAccessibilityText()
@@ -548,6 +559,8 @@ public sealed class MainForm : Form
         IEnumerable<string> notices = catalog?.Notices ?? [];
         if (catalog is not null)
         {
+            if (_catalogRefreshError is not null)
+                notices = new[] { CachedCatalogFailure(_catalogRefreshError) }.Concat(notices);
             var catalogKeys = catalog.Items
                 .Select(item => item.Key)
                 .ToHashSet(StringComparer.Ordinal);
@@ -898,12 +911,36 @@ public sealed class MainForm : Form
         if (!EnsureArchivePath())
             return;
         string? snapshot = null;
+        ModifierCatalog? previousCatalog = _controller.Catalog;
         await RunExclusiveAsync(writing: false, async cancellationToken =>
         {
-            ModifierCatalog catalog = await _controller.ImportAsync(
-                _archivePath.Text,
-                new Progress<string>(SetStatus),
-                cancellationToken);
+            ModifierCatalog catalog;
+            try
+            {
+                catalog = await _controller.ImportAsync(
+                    _archivePath.Text,
+                    new Progress<string>(SetStatus),
+                    cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException &&
+                previousCatalog is not null &&
+                ReferenceEquals(_controller.Catalog, previousCatalog))
+            {
+                _catalogRefreshError = exception.Message;
+                PopulateCatalogNotices();
+                throw new InvalidOperationException(
+                    CachedCatalogFailure(exception.Message),
+                    exception);
+            }
+            finally
+            {
+                if (!ReferenceEquals(_controller.Catalog, previousCatalog))
+                {
+                    _catalogRefreshError = null;
+                    PopulateCatalogNotices();
+                }
+            }
+            _catalogRefreshError = null;
             snapshot = catalog.SnapshotId;
             PopulateColors();
             PopulateCatalogNotices();
@@ -913,6 +950,14 @@ public sealed class MainForm : Form
         });
         if (snapshot is not null && !_closePending)
             _ = CompareSnapshotAsync(snapshot);
+    }
+
+    private string CachedCatalogFailure(string error)
+    {
+        ModifierCatalog catalog = _controller.Catalog
+            ?? throw new InvalidOperationException("No cached catalog is available.");
+        string importedAt = catalog.ImportedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm zzz");
+        return string.Format(_text["import.failed.cached"], error, importedAt);
     }
 
     private async Task CompareAsync()
@@ -1037,6 +1082,7 @@ public sealed class MainForm : Form
         foreach (Control control in _mutationControls)
             control.Enabled = !_busy;
         _compare.Enabled = !_busy && _controller.Catalog is not null;
+        RefreshApplicationUpdateStatus();
     }
 
     private bool EnsureArchivePath()
@@ -1131,6 +1177,7 @@ public sealed class MainForm : Form
 
     private void HandleFormClosing(object? sender, FormClosingEventArgs eventArgs)
     {
+        CancelApplicationUpdateWork();
         _comparisonCancellation?.Cancel();
         if (_busy)
         {
@@ -1138,7 +1185,9 @@ public sealed class MainForm : Form
             _closePending = true;
             if (_writing)
             {
-                SetStatus(_text["closeWaiting"]);
+                SetStatus(_text[_preparingApplicationUpdate
+                    ? "appUpdate.closeWaiting"
+                    : "closeWaiting"]);
             }
             else
             {

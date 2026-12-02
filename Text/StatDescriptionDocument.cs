@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 
 namespace GgpkColorizer.Text;
 
@@ -55,49 +56,62 @@ public sealed class StatDescriptionDocument
         Dictionary<string, int> occurrences = new(StringComparer.Ordinal);
         List<StatBlock> statBlocks = [];
 
-        for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++)
+        int lineIndex = 0;
+        try
         {
-            string line = lines[lineIndex].Content;
-            if (string.IsNullOrWhiteSpace(line))
-                continue;
-
-            if (StartsWithDirective(line, "include"))
+            for (; lineIndex < lines.Count; lineIndex++)
             {
-                includes.Add(ReadDirectiveQuotedValue(line, "include", lineIndex));
-                continue;
-            }
+                string line = lines[lineIndex].Content;
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
 
-            if (StartsWithDirective(line, "no_description"))
-            {
-                ValidateNoDescription(line, lineIndex);
-                continue;
-            }
+                if (StartsWithDirective(line, "include"))
+                {
+                    includes.Add(ReadDirectiveQuotedValue(line, "include", lineIndex));
+                    continue;
+                }
 
-            if (line.Equals("description", StringComparison.Ordinal))
-            {
-                int descriptionLineIndex = lineIndex;
-                string[] statIds = ParseDescription(
-                    normalizedPath,
-                    group,
-                    text,
-                    lines,
-                    ref lineIndex,
-                    modifiers,
-                    entries,
-                    occurrences);
-                int nextStructureIndex = lineIndex + 1;
-                while (nextStructureIndex < lines.Count &&
-                    string.IsNullOrWhiteSpace(lines[nextStructureIndex].Content))
-                    nextStructureIndex++;
-                int blockStart = lines[descriptionLineIndex].Start;
-                int blockEnd = nextStructureIndex < lines.Count
-                    ? lines[nextStructureIndex].Start
-                    : text.Length;
-                statBlocks.Add(new StatBlock(statIds, blockStart, blockEnd - blockStart));
-                continue;
-            }
+                if (StartsWithDirective(line, "no_description"))
+                {
+                    ValidateNoDescription(line, lineIndex);
+                    continue;
+                }
 
-            throw Invalid(lineIndex, "Unknown top-level structure.");
+                if (line.Equals("description", StringComparison.Ordinal))
+                {
+                    int descriptionLineIndex = lineIndex;
+                    string[] statIds = ParseDescription(
+                        normalizedPath,
+                        group,
+                        text,
+                        lines,
+                        ref lineIndex,
+                        modifiers,
+                        entries,
+                        occurrences);
+                    int nextStructureIndex = SkipBlankLines(lines, lineIndex + 1);
+                    int blockStart = lines[descriptionLineIndex].Start;
+                    int blockEnd = nextStructureIndex < lines.Count
+                        ? lines[nextStructureIndex].Start
+                        : text.Length;
+                    statBlocks.Add(new StatBlock(statIds, blockStart, blockEnd - blockStart));
+                    continue;
+                }
+
+                throw Invalid(lineIndex, "Unknown top-level structure.");
+            }
+        }
+        catch (InvalidDataException exception)
+        {
+            string source = lineIndex < lines.Count
+                ? lines[lineIndex].Content
+                : "<end of file>";
+            if (source.Length > 240)
+                source = source[..240] + "...";
+            throw new InvalidDataException(
+                $"{normalizedPath}: {exception.Message}\n" +
+                $"Source: {JsonSerializer.Serialize(source)}",
+                exception);
         }
 
         return new StatDescriptionDocument(
@@ -486,8 +500,8 @@ public sealed class StatDescriptionDocument
                 match = new VariantBlock(countLineIndex, variantLineIndex);
             }
 
-            if (nextLineIndex >= lines.Count ||
-                string.IsNullOrWhiteSpace(lines[nextLineIndex].Content))
+            nextLineIndex = SkipBlankLines(lines, nextLineIndex);
+            if (nextLineIndex >= lines.Count)
                 break;
 
             Line languageLine = lines[nextLineIndex];
@@ -505,6 +519,14 @@ public sealed class StatDescriptionDocument
 
         return match ?? throw new InvalidDataException(
             $"{targetLanguage} variant block was not found: {statId}");
+    }
+
+    private static int SkipBlankLines(List<Line> lines, int lineIndex)
+    {
+        while (lineIndex < lines.Count &&
+            string.IsNullOrWhiteSpace(lines[lineIndex].Content))
+            lineIndex++;
+        return lineIndex;
     }
 
     private static string GetLineEnding(string value, List<Line> lines, int lineIndex)
@@ -556,11 +578,13 @@ public sealed class StatDescriptionDocument
 
         while (lineIndex + 1 < lines.Count)
         {
-            string next = lines[lineIndex + 1].Content;
-            if (string.IsNullOrWhiteSpace(next) || !char.IsWhiteSpace(next[0]))
+            int nextLineIndex = SkipBlankLines(lines, lineIndex + 1);
+            if (nextLineIndex >= lines.Count ||
+                !char.IsWhiteSpace(lines[nextLineIndex].Content[0]))
                 break;
 
-            Line languageLine = ReadNextIndented(lines, ref lineIndex, "language header");
+            lineIndex = nextLineIndex;
+            Line languageLine = lines[lineIndex];
             string languageHeader = languageLine.Content.TrimStart();
             if (!StartsWithDirective(languageHeader, "lang"))
                 throw Invalid(lineIndex, "Expected a language header.");

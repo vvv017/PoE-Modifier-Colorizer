@@ -6,15 +6,16 @@ Desktop Runtime。程式資料夾必須可寫入，請勿放入遊戲目錄。
 
 **目前為開發版本。** 已通過本地編譯、資料匯入及一次 GGPK 套用後的資源讀回核對；
 遊戲內呈現仍需確認。單實例處理會嘗試喚回原視窗，Windows 拒絕切換前景時
-閃爍工作列。桌面曾出現啟動與回應問題，完整互動尚未完成驗收。
+閃爍工作列。0.1.4 避開表格輔助功能名稱查詢的重複掃描，並改善頁籤切換重繪；
+本機已由使用者確認操作與切換流暢度，遊戲內呈現仍需確認。
 詳見 [驗證紀錄](HANDOFF.md)。
 
 此儲存庫提供原始碼，不包含遊戲資料、個人設定、撤銷紀錄或原生 codec。
 
 ## 下載
 
-在 [v0.1.3 Release](https://github.com/vvv017/PoE-Modifier-Colorizer/releases/tag/v0.1.3)
-下載 `PoE-Modifier-Colorizer-0.1.3-win-x64-complete.zip`，解壓縮整包後開啟
+在 [v0.1.4 Release](https://github.com/vvv017/PoE-Modifier-Colorizer/releases/tag/v0.1.4)
+下載 `PoE-Modifier-Colorizer-0.1.4-win-x64-complete.zip`，解壓縮整包後開啟
 `GgpkColorizer.exe`。保持 EXE 與 `oo2core.dll` 在同一個資料夾。
 套件包含原始碼與第三方授權說明，不包含個人配色、詞綴清單或撤銷紀錄。
 從舊版升級時，先關閉程式，再將套件覆蓋到原資料夾；保留原有 `data` 資料夾，
@@ -23,6 +24,34 @@ Desktop Runtime。程式資料夾必須可寫入，請勿放入遊戲目錄。
 Oodle 是獨立的專有元件，不適用本專案的 AGPL 授權；其再散布權及與 AGPL
 元件的相容性尚未確認，免費提供不代表已取得授權。
 來源與狀態見 [Oodle 說明](licenses/Oodle-NOTICE.txt)。
+
+### 程式更新（0.1.4 起）
+
+0.1.4 加入 GitHub 更新器。開啟視窗後會背景檢查正式 Release，
+也可從底部的「檢查程式更新」手動檢查。找到新版時，先顯示版本與更新說明，
+由你決定下載並重新啟動；背景檢查不會自動安裝或中斷目前操作。
+「更新本季詞綴清單」仍只負責遊戲詞綴資料，與程式更新分開。
+
+更新器只接受本儲存庫的正式 Windows x64 更新 ZIP，核對 GitHub 提供的
+SHA-256、檔案大小及套件內的逐檔清單。缺少更新包、雜湊不符或套件結構
+不相容時會停止。這些校驗依賴 GitHub 帳號與 HTTPS，不是獨立的發行者簽章。
+既有 v0.1.2、v0.1.3 是預發佈版本，不會由這個正式版更新通道安裝。
+
+下載與解壓縮在暫存目錄完成；主程式正常退出後才複製當下的最新資料、
+替換程式並重新開啟。GGPK 操作進行中無法安裝更新，更新器不會強制結束
+程序。完整保留 `data` 和既有 `oo2core.dll`，更新包不攜帶這兩項。
+
+程式資料夾及其上一層都必須可寫，且不能透過目錄連結或 junction 更新。
+暫存與舊版位於同層的 `.{程式資料夾名稱}.updates/{工作識別碼}/`，
+其中 `previous/` 保留換版前的程式與資料。若換檔失敗，更新器會嘗試恢復
+原目錄；若中途斷電導致原目錄消失，可執行該工作內的 `Recover-Update.cmd`。
+原目錄仍存在時不會自動回復，以免覆蓋換版後的新資料。
+這一版保留更新檔及備份供復原；確認更新與復原程序都已結束後才可手動清理。
+
+0.1.3 或更早版本需要先用完整安裝包手動升級一次到 0.1.4，之後可從程式內
+安裝較新的正式版本。`win-x64-update.zip` 供更新器使用，不包含首次安裝所需
+的 codec。隔離環境的換版與復原已驗證；從真實較新 Release 完成整個更新流程
+仍須另外驗證。
 
 ## 使用
 
@@ -114,18 +143,36 @@ BOM、換行、未選文字及數值占位符保持不變。
 
 ## 建置
 
-使用 .NET SDK 8：
+使用 .NET SDK 8，發佈內含執行環境的 Windows x64 套件：
 
 ```powershell
-dotnet restore GgpkColorizer.csproj --locked-mode
+dotnet restore GgpkColorizer.csproj -r win-x64 --locked-mode -p:RuntimeFrameworkVersion=8.0.34
 dotnet build GgpkColorizer.csproj -c Release --no-restore
-dotnet publish GgpkColorizer.csproj -c Release --no-restore --self-contained false -o publish
+dotnet publish GgpkColorizer.csproj -c Release -r win-x64 --no-restore --self-contained true -p:RuntimeFrameworkVersion=8.0.34 -o publish
 ```
+
+此流程固定使用 .NET 8.0.34，不依賴電腦另行安裝的 Desktop Runtime。
+未來更新內附執行環境時，須重新建置、驗證並發佈整包。
 
 將相容的 x64 `oo2core.dll` 放在 `publish/GgpkColorizer.exe` 旁。
 本地驗證使用的 codec 來自
 [LibGGPK3 v2.7.5 工具包](https://github.com/aianlinb/LibGGPK3/releases/tag/v2.7.5)。
 codec 必須另行取得並遵守其授權，本儲存庫不提供該二進位檔。
+
+### 建立更新包
+
+使用乾淨的 self-contained `publish` 產物，在 PowerShell 7 執行：
+
+```powershell
+./scripts/Package-Update.ps1 -PublishDirectory ./publish -OutputDirectory ./release-assets
+```
+
+將產生的 `PoE-Modifier-Colorizer-{版本}-win-x64-update.zip` 附加到相同
+版本的正式 GitHub Release。版本來自組件；發布前必須遞增專案版本，不能
+只替換同版本附件。更新器使用 GitHub 的 `releases/latest`，不掃描所有標籤
+尋找最大版本；發布後須確認該端點已指向新的正式 Release。
+更新包含程式、runtime、使用說明和授權文件，排除
+`data` 與 codec；完整手動安裝包仍須另外準備。本指令只產生檔案，不上傳。
 
 ## 授權
 

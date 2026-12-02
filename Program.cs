@@ -1,16 +1,22 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using GgpkColorizer.Updates;
 
 namespace GgpkColorizer;
 
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
-        using var instance = new Mutex(true, "Local\\PoEModifierColorizer", out bool firstInstance);
+        if (args.Length == 2 && args[0] is "--apply-update" or "--recover-update")
+        {
+            UpdateInstaller.Run(args[1], recover: args[0] == "--recover-update");
+            return;
+        }
+        using var instance = new Mutex(true, UpdateInstaller.InstanceMutex, out bool firstInstance);
         if (!firstInstance)
         {
             if (!ShowExistingWindow())

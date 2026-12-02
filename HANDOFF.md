@@ -1,124 +1,121 @@
-# v0.1.3 clear-color fix handoff
+# v0.1.4 release handoff
 
-Snapshot: 2026-11-24, America/Los_Angeles.
-Release preparation base: `270838a60a2698e6824d72751115799585db745c` on `main`.
-Assembly version and intended release tag: `0.1.3` / `v0.1.3`.
-The pre-publication fetch found no divergence from that base. The release tag
-identifies the final published commit; local publication verification is recorded
-under `work/checks/release-v0.1.3-20261124/`. No repository CI run is claimed.
+Snapshot: 2026-12-02, America/Los_Angeles, at release source preparation.
+Source: the reviewed release changes on `main`, based on
+`1a0197cee5fb263c1803f5fb683985f6fbdad1be` (v0.1.3).
+The user authorized commit, push and stable v0.1.4 publication. This file records
+pre-publication evidence; the resulting commit, remote tag, uploaded digests and
+public latest endpoint are recorded afterward under
+`work/checks/release-v0.1.4-20261202/`. No CI workflow is tracked in this snapshot.
 
-## Behavior
+## Delivered behavior
 
-"Clear and restore" / "清除並還原" operates on selected modifiers in the GGPK,
-including entries whose saved rules were removed by the old button. The game
-and launcher must be closed. Setting a color still saves a local rule until
-Apply is selected.
+- Blank lines between stat-description language blocks are accepted without
+  changing source spans, encoding or replacement boundaries. Structural errors
+  remain rejected and identify the resource, line and bounded escaped source.
+  Both ordinary parsing and signed-value language lookup use this behavior.
+- If an import fails while the same cached catalog remains loaded, the UI shows
+  the failure, original import time and retry instruction. Cancellation and
+  replacement of that catalog do not falsely report that the old catalog remains.
+- Table accessibility names use the row index and localized sort state instead
+  of WinForms' repeated visible-row lookup. Native values, roles, navigation,
+  selection and link actions remain inherited. Double-buffered painting reduces
+  progressive redraw during top-level tab changes.
+- The self-contained Windows x64 bundle includes .NET 8.0.34. It does not rely
+  on a machine-installed Desktop Runtime. The project remains on .NET 8 with
+  the existing LibBundledGGPK3 2.7.5 dependency.
+- After the window opens, the application checks the fixed public GitHub
+  repository in the background. A status-strip control supports manual checks,
+  plain-text release notes, download progress and a separate restart confirmation.
+  English and Traditional Chinese are supported. Background failures do not
+  overwrite archive-operation status.
 
-Clear checks the current description against the catalog and follows matching
-successful journal history back to plain text. It handles repeated recoloring
-and recorded undos. Unsupported colors, missing ownership history and changed
-text are left intact. Ordinary missing resources/modifiers are reported as
-skipped; scoped altar batches retain strict preparation checks. Settings are
-cleared only for verified completion.
+## Update and installation contract
 
-Clear is a new journaled change, so it removes the current color instead of
-restoring an earlier color. Undoing a clear restores the actual pre-clear
-archive text. Already-plain text is recorded as a completed no-op, allowing its
-saved rule to be cleared without a resource write. Undo does not restore a draft
-color that was never applied.
+Only GitHub's latest stable release is considered. The exact expected asset is
+`PoE-Modifier-Colorizer-X.Y.Z-win-x64-update.zip` with a GitHub SHA-256 digest.
+ZIP structure, paths, sizes, per-file hashes and all declared runtime/native
+assets are validated. Downloads trust the fixed repository over HTTPS, rather
+than an independent publisher signature.
 
-Scoped altar changes retain their complete-block write and undo boundary.
-Other languages and value branches are preserved. Legacy shared-color migration
-and the associated altar block share a `ClearGroup`. Selecting either record
-for undo includes that entire group, but not unrelated clears from the same
-button operation. A newer edit or unresolved member blocks the whole group's
-undo. A recorded failed forward step remains `not-applied` when an undo confirms
-that it already has its original contents.
+The staged helper waits for the exact parent process and application mutex,
+then copies the latest installation data and swaps directories. Existing `data`,
+codec and other user files are retained. It never kills the app or writes GGPK.
+Ordinary second-rename failures restore the old installation. If interruption
+leaves the installation missing, the retained recovery command can restore it;
+it refuses to overwrite an existing installation. Old jobs and backups remain
+for manual cleanup after all update/recovery processes have exited.
 
-## Persistence and recovery
-
-`ClearsColor` and optional `ClearGroup` default to false/null in older JSON.
-Completed clear/undo records synchronize saved rules after archive readback.
-Every member of the same clear group and operation batch must be applied before
-that group's settings synchronize. Pending synchronization is retained across
-restart; prepared/unknown writes still require archive reconciliation.
-
-Restoring a legacy shared rule also remaps it to the current scoped catalog key.
-Carrying an unselected legacy color into an altar branch does not repopulate a
-cleared setting. Existing hashes, conflict checks, atomic JSON replacement and
-readback are reused. Preserve the complete `data` directory when moving the app.
-The journal is not a full GGPK backup. No dependency or database migration was
-introduced.
+The complete manual-install ZIP includes runtime, existing codec, matching
+committed source and notices. The update ZIP excludes codec and personal data.
+Users on 0.1.3 or earlier need one manual upgrade to 0.1.4, preserving their whole
+`data` directory. Their old releases have no application updater. No persistence
+schema changed and no migration is required.
 
 ## Observed verification
 
-- Project-local .NET 8 Release compiler baseline and final build both passed
-  with zero warnings and zero errors:
-  `dotnet build GgpkColorizer.csproj -c Release --no-restore`.
-- Framework-dependent local publishing uses
-  `dotnet publish GgpkColorizer.csproj -c Release --no-restore --self-contained false`.
-  This installation uses its existing Windows Desktop runtime and adjacent
-  Oodle DLL; it is separate from the self-contained release ZIP.
-- Independent static review covered absent saved rules, ownership history,
-  repeated recolors/undos, scoped signs/languages, no-op completion, linked
-  legacy recovery, partial results and settings synchronization.
-- The running local installation was closed normally, fully backed up, updated
-  and reopened. All five app files match the final publish hashes. All five
-  existing data files are byte-identical before installation and after startup.
-  The new process has a window titled "PoE 詞綴上色器" and reports responding;
-  no control interactions or visual acceptance were performed.
-- The user subsequently authorized one real English Vulnerability clear through
-  the installed assembly's `ClearColorsAsync`: one applied, zero skipped and no
-  notices. Independent read-only extraction verified that the shared description
-  resource changed only by removing the single red wrapper. Map and altar
-  resources and saved settings are byte-identical. The new clear record is
-  applied, rules-synchronized and matches both resource hashes.
-- No automated suite or UI/browser automation was run. Real undo, scoped altar
-  clear, interrupted-write recovery and in-game rendering remain NOT RUN. This
-  real clear verifies only the ordinary English entry with an absent saved rule.
+- Project-local .NET SDK 8.0.428 built the baseline and final implementation
+  with zero warnings and zero errors. Locked win-x64 restore and self-contained
+  publish with `RuntimeFrameworkVersion=8.0.34` succeeded. A prior restore saw
+  NU1900 while retrieving vulnerability metadata; the later locked restore
+  completed without warnings. This is not a separate security audit.
+- The old parser reproduced the language-block failure at lines 328870-328871
+  in the shared description resource. The fixed parser read the shared, map
+  and altar extracts. A read-only live `CatalogReader.Read` read seven resources
+  and produced 4,663 entries: 2,347 English and 2,316 Traditional Chinese.
+  That diagnostic did not save settings, a catalog, a journal or game resources.
+- Two prior AppHangB1 incidents and stack samples implicated the WinForms cell
+  accessibility Name path. The app-level workaround bypasses that lookup.
+  Runtime comparison alone did not establish the cause. Upstream references:
+  [issue 15171](https://github.com/dotnet/winforms/issues/15171) and
+  [PR 15187](https://github.com/dotnet/winforms/pull/15187).
+- The user authorized an isolated updater/failure/recovery exercise using
+  synthetic data and a nonexistent game path. Production validation accepted
+  the generated package and rejected modified payload content, ZIP traversal
+  and a protected data entry. Packaging an incomplete runtime was rejected.
+- A scratch 0.1.4 updated to test-only 0.1.5 through the production updater and
+  restarted. No replacement happened while the harness parent remained alive.
+  Five sentinel files, including nested data, codec and an unknown user file,
+  stayed byte-identical; the previous installation was retained.
+- A simulated missing-installation interruption was recovered through the
+  production recovery command. Scratch 0.1.4 restarted with all five sentinels
+  intact. Test-only 0.1.5 was never publicly released or installed at the normal
+  application path.
+- The normal installation closed gracefully for replacement. Latest checks
+  matched all 468 published files and preserved all five data files plus codec.
+  The retained data included 29 rules, 102 history records, no prepared/unknown
+  records and the latest catalog. Users may change data after this snapshot.
+- The original EXE reopened as 0.1.4. The user confirmed update checks and normal
+  operation, then separately reported top-level tab flicker. After enabling
+  double buffering, the user explicitly confirmed that tab switching is smooth.
+  Installed DLL SHA-256:
+  `105DF3999D6FE17D67F571A0366717D3888EF43831606FB14FCCB4B250E9EB78`.
+- Independent static reviews covered parser boundaries, cache notices,
+  accessibility cloning, updater/runtime completeness and the repaint change.
 
-Evidence is under `work/checks/clear-color-fix-20261124/`, including compiler,
-publish, delivery and startup records. The final compiled files in
-`work/clear-color-release-20261124/` are installed at
-`outputs/PoE-Modifier-Colorizer/`. The delivery record lists installed hashes and
-the preserved-data comparison. Temporary installation/data backups and extracted
-game snapshots are excluded from the release; their cleanup status is recorded
-in `work/checks/release-v0.1.3-20261124/cleanup.json`. Small verification reports
-and the active installation's settings and undo history are retained.
+Evidence directories under `work/checks/`: `update-parser-20261202/`,
+`startup-hang-20261202/`, `github-updater-20261202/`, `tab-switch-20261202/`,
+and `release-v0.1.4-20261202/`. The accepted application publish is
+`work/tab-switch-release-20261202/`; final release packaging uses the matching
+published files and exact committed source.
 
-## Current issue evidence and user action
+## Verification and release limits
 
-Read-only inspection on 2026-11-24 found that the English
-`map_player_has_level_X_vulnerability` setting was absent while the archive
-retained `<colour:red>{{Players are Cursed with Vulnerability}}`.
-Record `4841209b0e7a4e7087a5d5402b87e190` was applied with no undo.
-Evidence is under `work/checks/vulnerability-clear-20261124/`.
+No unrelated automated tests, browser automation, UI Automation stress scan,
+performance benchmark or screen-reader acceptance session was run. The user
+confirmation establishes the requested manual interaction. No GGPK apply,
+clear, undo or in-game rendering check was part of these fixes or publication.
+The historical Vulnerability clear/readback record
+`920557ec024b44f29df3ab8d138540ea` does not establish the current game hash.
 
-The subsequent authorized clear has now removed the wrapper. Its record is
-`920557ec024b44f29df3ab8d138540ea`; the resulting shared resource SHA-256 is
-`EA521325A1682B922C6C8327F1BADFC40C69C7F1373919EBCC04DF3B4D77DBE0`.
-The action ran once through the installed API, not through the UI. The user can
-reopen the game for visual confirmation; no further clear is needed for this
-verified operation. Operation output, before/after hashes and readback checks are
-in `work/checks/vulnerability-clear-apply-20261124-01/`. The full data/resource
-snapshots used for those checks are temporary and not part of the release.
+Before publication, v0.1.2 and v0.1.3 were prereleases and the public latest stable
+endpoint returned 404. The release workflow must publish v0.1.4 as stable and
+verify latest metadata and asset hashes. Actual download, installation and
+restart from a future release newer than 0.1.4 remains a separate end-to-end
+acceptance boundary. No new fake version is to be published for that purpose.
 
-## Historical release boundary
-
-Published v0.1.2 source is the base commit above and lacks this clear fix.
-Earlier 2026-11-17 evidence
-verified an authorized altar-value apply, resource readback and in-memory
-byte-exact reversal; it did not verify real undo or game rendering. That evidence
-remains under `work/checks/signed-values/` and does not verify this later fix.
-
-The v0.1.3 complete ZIP contains the self-contained Windows x64 EXE,
-`oo2core.dll`, source from the release commit and notices. It excludes personal
-settings, catalogs, undo history and game resources. Keep the EXE and DLL
-adjacent, and preserve an existing installation's complete `data` directory when
-upgrading. The older unversioned installation ZIP contains user data and is not
-a clean release asset. Package/in-game acceptance remains separate from the
-observed local clear and compiler checks.
-
-Oodle 2.9.10 is a proprietary component from the LibGGPK3 v2.7.5 Windows x64 tool
-archive. Redistribution permission and AGPL compatibility remain unconfirmed;
-see `licenses/Oodle-NOTICE.txt`. No new licensing conclusion was made here.
+Clear/restore ownership, conflict, readback and recovery rules remain unchanged.
+The journal is not a full GGPK backup. Existing Oodle redistribution permission
+and AGPL compatibility remain unconfirmed; see `licenses/Oodle-NOTICE.txt`.
+This release retains the existing complete-package codec and its notice; the
+update asset excludes it. Publication does not clean any backup or staging data.
